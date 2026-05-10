@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPS Speedometer Motor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: Arial, sans-serif;
+    }
+
+    :root {
+      --cream: #EDE9E6;
+      --tan: #C9996B;
+      --dark: #5C4F4A;
+      --green: #5C766D;
+      --glass: rgba(237, 233, 230, 0.78);
+      --line: rgba(92, 79, 74, 0.16);
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--green);
+      color: var(--dark);
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: block;
+      overflow-x: hidden;
+    }
+
+    .dashboard {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, var(--cream) 0%, #f6f1ed 42%, #d7d8ce 100%);
+      padding: 18px 16px 118px;
+      position: relative;
+    }
+
+    .dashboard::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      max-width: 480px;
+      margin: 0 auto;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(201, 153, 107, 0.32), transparent 38%),
+        radial-gradient(circle at 20% 75%, rgba(92, 118, 109, 0.24), transparent 36%);
+    }
+
+    .topbar,
+    .speed-card,
+    .grid,
+    .note,
+    .actions {
+      position: relative;
+      z-index: 1;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      color: var(--green);
+      font-size: 13px;
+      line-height: 1.35;
+      max-width: 270px;
+    }
+
+    .status {
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: var(--dark);
+      color: var(--cream);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 8px 18px rgba(92, 79, 74, 0.18);
+    }
+
+    .status.active {
+      background: var(--green);
+    }
+
+    .status.error {
+      background: var(--tan);
+    }
+
+    .speed-card {
+      min-height: 46vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(237, 233, 230, 0.56);
+      border: 1px solid var(--line);
+      border-radius: 36px;
+      padding: 30px 18px;
+      text-align: center;
+      margin-bottom: 14px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        0 22px 48px rgba(92, 79, 74, 0.16);
+      backdrop-filter: blur(16px);
+    }
+
+    .speed-label {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 14px;
+    }
+
+    .speed-value {
+      font-size: clamp(104px, 34vw, 164px);
+      font-weight: 900;
+      line-height: 0.86;
+      letter-spacing: -8px;
+      color: var(--dark);
+      text-shadow: 0 8px 26px rgba(92, 79, 74, 0.14);
+    }
+
+    .speed-unit {
+      color: var(--green);
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 14px 12px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 12px 28px rgba(92, 79, 74, 0.11);
+      backdrop-filter: blur(14px);
+    }
+
+    .label {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .value {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.7px;
+    }
+
+    .unit {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    .actions {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr 0.9fr;
+      gap: 9px;
+      padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(237, 233, 230, 0.84);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 -16px 36px rgba(92, 79, 74, 0.13);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 18px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--cream);
+      min-height: 54px;
+      padding: 0 12px;
+      box-shadow: 0 10px 22px rgba(92, 79, 74, 0.18);
+    }
+
+    .start {
+      background: var(--green);
+    }
+
+    .stop {
+      background: var(--tan);
+    }
+
+    .reset {
+      background: var(--dark);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      box-shadow: none;
+    }
+
+    .note {
+      color: var(--green);
+      background: rgba(237, 233, 230, 0.62);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 13px 14px;
+      font-size: 12px;
+      line-height: 1.48;
+      backdrop-filter: blur(12px);
+    }
+
+    @media (min-width: 760px) {
+      body {
+        background: radial-gradient(circle at top, var(--cream), var(--green) 70%);
+      }
+
+      .dashboard {
+        margin: 22px auto;
+        min-height: calc(100vh - 44px);
+        border-radius: 36px;
+        box-shadow: 0 24px 80px rgba(92, 79, 74, 0.28);
+        overflow: hidden;
+      }
+
+      .actions {
+        border-radius: 0 0 36px 36px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .dashboard {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .speed-value {
+        font-size: 96px;
+      }
+
+      .actions {
+        padding-left: 12px;
+        padding-right: 12px;
+        gap: 7px;
+      }
+
+      button {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <section class="topbar">
+      <div>
+        <h1>GPS Speedometer Motor</h1>
+        <div class="subtitle">Menghitung kecepatan dan jarak dari gerakan HP menggunakan GPS browser.</div>
+      </div>
+      <div id="status" class="status">GPS belum aktif</div>
+    </section>
+
+    <section class="speed-card">
+      <div class="speed-label">Kecepatan Saat Ini</div>
+      <div id="speedDisplay" class="speed-value">0</div>
+      <div class="speed-unit">km/jam</div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="label">Jarak Tempuh</div>
+        <div><span id="distanceDisplay" class="value">0.00</span><span class="unit">km</span></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Speed Rata-rata</div>
+        <div><span id="avgSpeedDisplay" class="value">0</span><span class="unit">km/jam</span></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Speed Maksimum</div>
+        <div><span id="maxSpeedDisplay" class="value">0</span><span class="unit">km/jam</span></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Akurasi GPS</div>
+        <div><span id="accuracyDisplay" class="value">-</span><span class="unit">m</span></div>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button id="startBtn" class="start" onclick="startGPS()">Mulai GPS</button>
+      <button id="stopBtn" class="stop" onclick="stopGPS()" disabled>Stop</button>
+      <button class="reset" onclick="resetTrip()">Reset Trip</button>
+    </section>
+
+    <div class="note">
+      Agar jalan di HP, buka lewat HTTPS atau localhost, lalu izinkan akses lokasi. GPS HP bisa sedikit delay dan kurang akurat di dalam ruangan, terowongan, atau area gedung tinggi.
+    </div>
+  </main>
+
+  <script>
+    let watchId = null;
+    let lastPosition = null;
+    let totalDistanceKm = 0;
+    let maxSpeedKmh = 0;
+    let startTime = null;
+
+    const statusEl = document.getElementById('status');
+    const speedDisplay = document.getElementById('speedDisplay');
+    const distanceDisplay = document.getElementById('distanceDisplay');
+    const avgSpeedDisplay = document.getElementById('avgSpeedDisplay');
+    const maxSpeedDisplay = document.getElementById('maxSpeedDisplay');
+    const accuracyDisplay = document.getElementById('accuracyDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    function setStatus(text, type = '') {
+      statusEl.textContent = text;
+      statusEl.className = 'status';
+      if (type) statusEl.classList.add(type);
+    }
+
+    function startGPS() {
+      if (!navigator.geolocation) {
+        setStatus('Browser tidak support GPS', 'error');
+        return;
+      }
+
+      if (!startTime) {
+        startTime = Date.now();
+      }
+
+      setStatus('Mencari sinyal GPS...', 'active');
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      watchId = navigator.geolocation.watchPosition(
+        handlePosition,
+        handleError,
+        {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 10000
+        }
+      );
+    }
+
+    function stopGPS() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+
+      setStatus('GPS dihentikan');
+      speedDisplay.textContent = '0';
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+
+    function resetTrip() {
+      lastPosition = null;
+      totalDistanceKm = 0;
+      maxSpeedKmh = 0;
+      startTime = watchId === null ? null : Date.now();
+
+      speedDisplay.textContent = '0';
+      distanceDisplay.textContent = '0.00';
+      avgSpeedDisplay.textContent = '0';
+      maxSpeedDisplay.textContent = '0';
+      accuracyDisplay.textContent = '-';
+    }
+
+    function handlePosition(position) {
+      const { latitude, longitude, accuracy, speed } = position.coords;
+      const currentTime = position.timestamp;
+      const currentPosition = {
+        latitude,
+        longitude,
+        timestamp: currentTime
+      };
+
+      let currentSpeedKmh = 0;
+
+      if (speed !== null && speed >= 0) {
+        currentSpeedKmh = speed * 3.6;
+      } else if (lastPosition) {
+        const distanceKm = calculateDistanceKm(
+          lastPosition.latitude,
+          lastPosition.longitude,
+          latitude,
+          longitude
+        );
+        const timeHour = (currentTime - lastPosition.timestamp) / 1000 / 3600;
+
+        if (timeHour > 0) {
+          currentSpeedKmh = distanceKm / timeHour;
+        }
+      }
+
+      if (lastPosition) {
+        const movedKm = calculateDistanceKm(
+          lastPosition.latitude,
+          lastPosition.longitude,
+          latitude,
+          longitude
+        );
+
+        const movedMeter = movedKm * 1000;
+
+        // Filter noise GPS kecil supaya jarak tidak naik sendiri saat HP diam.
+        if (movedMeter > 3 && movedMeter < 300) {
+          totalDistanceKm += movedKm;
+        }
+      }
+
+      maxSpeedKmh = Math.max(maxSpeedKmh, currentSpeedKmh);
+
+      const elapsedHour = startTime ? (Date.now() - startTime) / 1000 / 3600 : 0;
+      const avgSpeedKmh = elapsedHour > 0 ? totalDistanceKm / elapsedHour : 0;
+
+      speedDisplay.textContent = Math.round(currentSpeedKmh);
+      distanceDisplay.textContent = totalDistanceKm.toFixed(2);
+      avgSpeedDisplay.textContent = Math.round(avgSpeedKmh);
+      maxSpeedDisplay.textContent = Math.round(maxSpeedKmh);
+      accuracyDisplay.textContent = Math.round(accuracy);
+
+      setStatus('GPS aktif', 'active');
+      lastPosition = currentPosition;
+    }
+
+    function handleError(error) {
+      let message = 'GPS error';
+
+      if (error.code === error.PERMISSION_DENIED) {
+        message = 'Izin lokasi ditolak';
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        message = 'Lokasi tidak tersedia';
+      } else if (error.code === error.TIMEOUT) {
+        message = 'GPS timeout';
+      }
+
+      setStatus(message, 'error');
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+    }
+
+    function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+      const earthRadiusKm = 6371;
+      const dLat = toRadians(lat2 - lat1);
+      const dLon = toRadians(lon2 - lon1);
+
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return earthRadiusKm * c;
+    }
+
+    function toRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+  </script>
+</body>
+</html>
